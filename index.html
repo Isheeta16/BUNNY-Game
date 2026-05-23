@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bunny Run Game</title>
+
+<style>
+    body{
+        margin:0;
+        display:flex;
+        justify-content:center;
+        align-items:center;
+        height:100vh;
+        background:#ececec;
+        overflow:hidden;
+        font-family:Arial, sans-serif;
+    }
+
+    #game{
+        width:1000px;
+        height:350px;
+        border:3px solid black;
+        background:white;
+        position:relative;
+        overflow:hidden;
+    }
+
+    /* Ground */
+    #ground{
+        width:100%;
+        height:5px;
+        background:black;
+        position:absolute;
+        bottom:0;
+    }
+
+    /* Bunny */
+    #bunny{
+        width:120px;
+        height:120px;
+        position:absolute;
+        bottom:5px;
+        left:80px;
+    }
+
+    .body{
+        width:70px;
+        height:70px;
+        background:white;
+        border:4px solid black;
+        border-radius:50%;
+        position:absolute;
+        bottom:0;
+        left:20px;
+    }
+
+    .head{
+        width:55px;
+        height:55px;
+        background:white;
+        border:4px solid black;
+        border-radius:50%;
+        position:absolute;
+        top:10px;
+        left:55px;
+    }
+
+    .ear{
+        width:18px;
+        height:50px;
+        background:white;
+        border:4px solid black;
+        border-radius:20px;
+        position:absolute;
+        top:-35px;
+    }
+
+    .ear1{
+        left:10px;
+        transform:rotate(-10deg);
+    }
+
+    .ear2{
+        right:10px;
+        transform:rotate(10deg);
+    }
+
+    .eye{
+        width:8px;
+        height:8px;
+        background:black;
+        border-radius:50%;
+        position:absolute;
+        top:20px;
+        left:15px;
+    }
+
+    .tail{
+        width:20px;
+        height:20px;
+        background:white;
+        border:3px solid black;
+        border-radius:50%;
+        position:absolute;
+        left:0;
+        bottom:15px;
+    }
+
+    /* Cactus */
+    #cactus{
+        width:50px;
+        height:90px;
+        position:absolute;
+        bottom:5px;
+        right:-60px;
+    }
+
+    .c-main{
+        width:25px;
+        height:90px;
+        background:green;
+        position:absolute;
+        left:12px;
+        border-radius:5px;
+    }
+
+    .arm1{
+        width:20px;
+        height:15px;
+        background:green;
+        position:absolute;
+        top:30px;
+        left:-5px;
+        border-radius:5px;
+    }
+
+    .arm2{
+        width:20px;
+        height:15px;
+        background:green;
+        position:absolute;
+        top:50px;
+        right:-5px;
+        border-radius:5px;
+    }
+
+    #score{
+        position:absolute;
+        top:10px;
+        right:20px;
+        font-size:30px;
+        font-weight:bold;
+    }
+
+    #gameOver{
+        position:absolute;
+        top:40%;
+        width:100%;
+        text-align:center;
+        font-size:40px;
+        font-weight:bold;
+        display:none;
+    }
+
+</style>
+</head>
+
+<body>
+
+<div id="game">
+
+    <div id="score">0</div>
+
+    <div id="gameOver">
+        GAME OVER <br>
+        Press SPACE to Restart
+    </div>
+
+    <!-- Bunny -->
+    <div id="bunny">
+        <div class="body"></div>
+        <div class="tail"></div>
+
+        <div class="head">
+            <div class="ear ear1"></div>
+            <div class="ear ear2"></div>
+            <div class="eye"></div>
+        </div>
+    </div>
+
+    <!-- Cactus -->
+    <div id="cactus">
+        <div class="c-main"></div>
+        <div class="arm1"></div>
+        <div class="arm2"></div>
+    </div>
+
+    <div id="ground"></div>
+
+</div>
+
+<script>
+
+const bunny = document.getElementById("bunny");
+const cactus = document.getElementById("cactus");
+const scoreText = document.getElementById("score");
+const gameOverText = document.getElementById("gameOver");
+
+let jumping = false;
+let cactusPosition = 1000;
+let score = 0;
+let gameRunning = true;
+
+/* Jump */
+function jump(){
+
+    if(jumping || !gameRunning) return;
+
+    jumping = true;
+
+    let position = 0;
+
+    let upInterval = setInterval(()=>{
+
+        if(position >= 180){
+
+            clearInterval(upInterval);
+
+            let downInterval = setInterval(()=>{
+
+                if(position <= 0){
+                    clearInterval(downInterval);
+                    jumping = false;
+                }
+
+                position -= 6;
+                bunny.style.bottom = position + "px";
+
+            },20);
+        }
+
+        position += 6;
+        bunny.style.bottom = position + "px";
+
+    },20);
+}
+
+/* Controls */
+document.addEventListener("keydown",(e)=>{
+
+    if(e.code === "Space"){
+
+        if(!gameRunning){
+            restartGame();
+        }
+        else{
+            jump();
+        }
+    }
+});
+
+/* Move cactus */
+function moveCactus(){
+
+    cactusPosition -= 8;
+
+    if(cactusPosition < -60){
+        cactusPosition = 1000;
+        score++;
+        scoreText.innerText = score;
+    }
+
+    cactus.style.right = (1000 - cactusPosition) + "px";
+
+    let bunnyBottom =
+        parseInt(window.getComputedStyle(bunny)
+        .getPropertyValue("bottom"));
+
+    let cactusLeft = cactusPosition;
+
+    /* Collision */
+    if(cactusLeft > 90 && cactusLeft < 180 && bunnyBottom < 80){
+
+        gameOver();
+    }
+}
+
+/* Game Loop */
+let gameLoop = setInterval(()=>{
+
+    if(gameRunning){
+        moveCactus();
+    }
+
+},20);
+
+/* Game Over */
+function gameOver(){
+
+    gameRunning = false;
+    gameOverText.style.display = "block";
+}
+
+/* Restart */
+function restartGame(){
+
+    score = 0;
+    cactusPosition = 1000;
+    gameRunning = true;
+
+    bunny.style.bottom = "0px";
+
+    scoreText.innerText = "0";
+
+    gameOverText.style.display = "none";
+}
+
+</script>
+
+</body>
+</html>
